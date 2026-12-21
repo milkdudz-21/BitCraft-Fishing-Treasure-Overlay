@@ -4,6 +4,14 @@ A Windows companion map for BitCraft Online. Pick a fish, Lost Shipment or Lost 
 
 **[Download v2.7.0 for Windows x64](https://github.com/milkdudz-21/BitCraft-Fishing-Treasure-Overlay/releases/download/v2.7.0/BitCraftFishingTreasure-v2.7.0-win-x64.zip)** · [Release notes](https://github.com/milkdudz-21/BitCraft-Fishing-Treasure-Overlay/releases) · [Change history](CHANGELOG.md)
 
+## See it in action
+
+| Lost Treasure with full controls | Minimal HUD after pressing F8 |
+| --- | --- |
+| ![Lost Treasure selected with a gold player marker and cyan route](docs/tracking.jpg) | ![Map-only view showing a gold player and the cyan path to treasure](docs/minimal-hud.jpg) |
+
+The **gold dot** is your character. Follow the **cyan arrow** to the ring around the nearest treasure. The finer dashed line continues toward the next stop. Smart zoom keeps the first stop in view as you move.
+
 ## Get started
 
 1. Download the Windows ZIP above, extract it, and run **BitCraftFishingTreasure.exe**. The unsigned app includes .NET and requires Windows x64, Microsoft Edge WebView2 Runtime and internet access.
@@ -46,3 +54,5 @@ If the embedded map handles a shortcut, right-click for the equivalent menu comm
 Install the .NET 8 SDK on Windows and run `BUILD.cmd` in the project folder. The self-contained executable is written to `publish\BitCraftFishingTreasure.exe`. Restore requires access to NuGet.
 
 This is an unofficial companion project. BitCraft and BitJita are independent of this overlay.
+
+
