@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Version>2.7.0</Version><EnableWindowsTargeting>true</EnableWindowsTargeting><OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>BitCraftFishingTreasure</AssemblyName></PropertyGroup>
+  <ItemGroup><EmbeddedResource Include="Fallback.json" LogicalName="Fallback.json"/><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
+  <Target Name="RemoveUnusedWpf" BeforeTargets="ResolveAssemblyReferences"><ItemGroup><Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'"/></ItemGroup></Target>
+</Project>
+
+
+
+
+
+
+
+
+
+
