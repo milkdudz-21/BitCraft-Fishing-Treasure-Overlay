@@ -1,8 +1,14 @@
 # BitCraft Fishing & Treasure Overlay
 
+![Application icon with a cyan fish above a gold treasure chest](docs/icon.png)
+
 A Windows companion map for BitCraft Online. Pick a fish, Lost Shipment or Lost Treasure and follow the cyan route from your gold player marker to the nearest known node.
 
-**[Download v2.7.0 for Windows x64](https://github.com/milkdudz-21/BitCraft-Fishing-Treasure-Overlay/releases/download/v2.7.0/BitCraftFishingTreasure-v2.7.0-win-x64.zip)** · [Release notes](https://github.com/milkdudz-21/BitCraft-Fishing-Treasure-Overlay/releases) · [Change history](CHANGELOG.md)
+**[Download v2.7.0 for Windows x64](https://github.com/milkdudz-21/BitCraft-Fishing-Treasure-Overlay/releases/download/v2.7.0-icon.1/BitCraftFishingTreasure-v2.7.0-icon-win-x64.zip)** · [Release notes](https://github.com/milkdudz-21/BitCraft-Fishing-Treasure-Overlay/releases) · [Change history](CHANGELOG.md)
+
+## Windows icon
+
+The v2.7.0 icon update embeds ten icon sizes in the executable and uses the same design for the window. New shortcuts use the embedded icon. For an existing shortcut with a custom override, open Properties, select Change Icon and choose FishingTreasure.ico from the ZIP. The vector artwork and Windows icon are in assets.
 
 ## See it in action
 

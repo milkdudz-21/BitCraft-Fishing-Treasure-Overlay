@@ -173,6 +173,7 @@ internal sealed class MapWindow : Form {
  }
 
  public MapWindow() {
+   Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   prefs = LoadPreferences(); if(!Regions.Contains(prefs.Region))prefs.Region=12;  trimHeader = true; prefs.TrimHeader = true; Text = Caption; MinimumSize = new(340,320);
   StartPosition = FormStartPosition.CenterScreen; Size = new(Math.Clamp(prefs.Width,340,3000),Math.Clamp(prefs.Height,320,2200));
   var saved = new Rectangle(prefs.X,prefs.Y,Width,Height);

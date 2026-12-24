@@ -1,5 +1,8 @@
 # Change history
 
+## v2.7.0 icon update
+- Added a custom fish and treasure chest icon for Windows, the application window and shortcuts. Map behavior and settings are unchanged.
+
 ## v2.7.0
 - Added smart zoom for the nearest destination, with a six-second pause after manual zoom.
 - Added a borderless Minimal HUD. Press F8 or right-click to show or hide the controls.
