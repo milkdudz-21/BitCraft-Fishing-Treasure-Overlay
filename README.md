@@ -2,7 +2,7 @@
 
 [![Watch Infiniteplays in compact mode](docs/trailer.png)](docs/trailer.mp4)
 
-**[Watch the 18-second trailer](docs/trailer.mp4)** · Follow Infiniteplays on a T5 Rocky Aulono route with automatic wind, Compact mode and the F8 Minimal HUD.
+**[Watch the 18-second trailer with music](docs/trailer.mp4)** · Follow Infiniteplays on a T5 Rocky Aulono route with automatic wind, Compact mode and the F8 Minimal HUD.
 
 ![Application icon with a cyan fish above a gold treasure chest](docs/icon.png)
 

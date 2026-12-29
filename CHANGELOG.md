@@ -1,7 +1,7 @@
 # Change history
 
 ## v2.8.0 trailer
-- Added an 18-second Infiniteplays walkthrough featuring T5 ocean fishing and compact mode. No application changes.
+- Added an 18-second Infiniteplays walkthrough featuring T5 ocean fishing and compact mode. Added an original nautical theme to the trailer. No application changes.
 
 ## v2.8.0
 - Use the map wind field to estimate travel cost for the first target and each follow-up leg.
