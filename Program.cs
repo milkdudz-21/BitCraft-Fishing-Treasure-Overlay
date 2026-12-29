@@ -25,6 +25,14 @@ internal sealed class MapWindow : Form {
  private readonly Preferences prefs;
  private ToolStripMenuItem mode = null!, pin = null!;
  private bool ready;
+ private int windTo=-2,windGain=40;
+ private void ChooseWind(){
+   if(dialogOpen)return;
+   using var d=new WindDialog(windTo,windGain);
+   if(ShowOverlayDialog(d,d.Bearing)!=DialogResult.OK)return;
+   windTo=d.Direction;windGain=(int)d.Boost.Value;
+   Text=Caption;ApplyCenter();
+ }
  private bool trimHeader;
  private readonly Button playerButton = new() { AutoSize=true };
  private void UpdatePlayerLabel() => playerButton.Text = string.IsNullOrEmpty(prefs.PlayerId) ? "Add player" : "Player: " + (string.IsNullOrEmpty(prefs.PlayerName) ? prefs.PlayerId : prefs.PlayerName);
@@ -122,7 +130,7 @@ internal sealed class MapWindow : Form {
   loadingCatalog=true;
   try{
    using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(20)};
-   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitCraftFishingTreasure/2.7.0");
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("BitCraftFishingTreasure/2.8.0");
    var updated=ParseCatalog(await client.GetStringAsync("https://bitjita.com/api/resources")).UnionBy(catalog,x=>x.Id).ToList();
    if(IsDisposed||Disposing)return;
    catalog.Clear();catalog.AddRange(updated);FillTabs("BitJita updated");
@@ -159,7 +167,7 @@ internal sealed class MapWindow : Form {
 
  private static readonly int[] Regions={7,8,9,12,13,14,17,18,19};
 
- private string Caption=>$"Fishing & Treasure v2.7.0 — Region {prefs.Region}";
+ private string Caption=>$"Fishing & Treasure v2.8.0 — Region {prefs.Region}"+(windTo==-2?"   •   Auto wind":windTo<0?"":$"   •   Wind to {windTo}°");
  private string RegionUrl => "https://bitjita.com/map"+new Uri(DalenUrl).Fragment.Split("&res=")[0]+"&res="+prefs.ResourceId+"&r="+prefs.Region;
  private void UpdateRegion(int region){
    if(!Regions.Contains(region)||region==prefs.Region)return;
@@ -203,9 +211,10 @@ internal sealed class MapWindow : Form {
     if(ready){map.Focus();ApplyCenter();SavePreferences();}
   }
   hud=Add("Minimal HUD",()=>SetHud(!prefs.MinimalHud));
+  Add("Wind routing…",ChooseWind).ShortcutKeyDisplayString="F9";
   hud.ShortcutKeyDisplayString="F8";
   if(prefs.MinimalHud)SetHud(true);
-  KeyDown += (_,e) => { if(e.Control&&e.KeyCode==Keys.F){FindResource();e.SuppressKeyPress=true;} if(e.KeyCode==Keys.F8){e.SuppressKeyPress=true;hud.PerformClick();} if(e.KeyCode == Keys.F10) { menu.Show(this,new Point(8,8)); e.Handled=true; } };
+  KeyDown += (_,e) => { if(e.KeyCode==Keys.F9){e.SuppressKeyPress=true;ChooseWind();return;} if(e.Control&&e.KeyCode==Keys.F){FindResource();e.SuppressKeyPress=true;} if(e.KeyCode==Keys.F8){e.SuppressKeyPress=true;hud.PerformClick();} if(e.KeyCode == Keys.F10) { menu.Show(this,new Point(8,8)); e.Handled=true; } };
   mode = Add(prefs.Compact ? "Expand" : "Compact", ToggleMode);
   pin = Add("Always on top", () => {
     TopMost = !TopMost;
@@ -252,6 +261,9 @@ internal sealed class MapWindow : Form {
      if(!e.Source.StartsWith("https://bitjita.com/map",StringComparison.Ordinal))return;
      using var msg=JsonDocument.Parse(e.WebMessageAsJson);
      var data=msg.RootElement;
+     if(data.ValueKind==JsonValueKind.String && data.GetString()=="wind" && ContainsFocus && !dialogOpen){
+       BeginInvoke(new Action(ChooseWind));return;
+     }
      if(data.ValueKind==JsonValueKind.String && data.GetString()=="toggleHud" && ContainsFocus && !dialogOpen){
        BeginInvoke(new Action(()=>hud.PerformClick()));return;
      }
@@ -295,7 +307,7 @@ internal sealed class MapWindow : Form {
    SetWindowPos(Handle, new IntPtr(-1), 0,0,0,0, 0x0001|0x0002|0x0010|0x0200);
  }
  private void ApplyCenter(){
-   if(ready) _=map.CoreWebView2.ExecuteScriptAsync("window.__bcCenter?.("+JsonSerializer.Serialize(prefs.AutoCenter)+","+JsonSerializer.Serialize(prefs.SmartZoom)+","+JsonSerializer.Serialize(prefs.MinimalHud)+")");
+   if(ready) _=map.CoreWebView2.ExecuteScriptAsync("window.__bcCenter?.("+JsonSerializer.Serialize(prefs.AutoCenter)+","+JsonSerializer.Serialize(prefs.SmartZoom)+","+JsonSerializer.Serialize(prefs.MinimalHud)+","+windTo+","+windGain+")");
  }
  private string WithPlayer(string url) {
   url=System.Text.RegularExpressions.Regex.Replace(url,@"&pid=[^&]*", "");
@@ -319,7 +331,7 @@ internal sealed class MapWindow : Form {
   results.Items.Add(new PlayerChoice("Current player",prefs.PlayerId));
   search.Click+=async (_,_)=>{var q=query.Text.Trim(); if(q.Length<2)return; search.Enabled=false;results.Items.Clear();try {
    if(q.All(char.IsAsciiDigit)){results.Items.Add(new PlayerChoice("Player ID",q));return;}
-   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitCraftFishingTreasure/2.7.0");
+   using var client=new System.Net.Http.HttpClient {Timeout=TimeSpan.FromSeconds(20)};client.DefaultRequestHeaders.UserAgent.ParseAdd("BitCraftFishingTreasure/2.8.0");
    using var doc=JsonDocument.Parse(await client.GetStringAsync("https://bitjita.com/api/players?q="+Uri.EscapeDataString(q)));
    if(dialog.IsDisposed)return;
    foreach(var player in doc.RootElement.GetProperty("players").EnumerateArray()) if(player.TryGetProperty("entityId",out var id)&&player.TryGetProperty("username",out var name))results.Items.Add(new PlayerChoice(name.ToString(),id.ToString()));
@@ -351,15 +363,17 @@ internal sealed class MapWindow : Form {
      return null;
    }
    let autoCenter=false,smartZoom=false,manualUntil=0;
-   window.__bcCenter=(enabled,zoom,hud)=>{
+   let bearing=-2,gain=0.4,grid=null;
+   window.__bcCenter=(enabled,zoom,hud,to=-2,bonus=40)=>{
+     bearing=to;gain=bonus/100;
      autoCenter=!!enabled;
      smartZoom=!!zoom;
      document.documentElement?.classList.toggle('bc-hud',!!hud);
    };
    window.addEventListener?.('keydown',e=>{
-     if(e.key!=='F8')return;
+     if(e.key!=='F8' && e.key!=='F9')return;
      e.preventDefault();e.stopImmediatePropagation();
-     if(!e.repeat)window.chrome?.webview?.postMessage('toggleHud');
+     if(!e.repeat)window.chrome?.webview?.postMessage(e.key==='F9'?'wind':'toggleHud');
    },true);
    window.addEventListener?.('wheel',()=>{manualUntil=performance.now()+6000;},{capture:true,passive:true});
    function follow(engine,from,target,time){
@@ -397,7 +411,37 @@ internal sealed class MapWindow : Form {
    Map.prototype.set = observe;
    setTimeout(detach,60000);
 
-   // Keep the five closest distinct locations. Fix stop one and compare
+   // Mirror the terrain renderer's linear interpolation of RG wind vectors.
+   function sample(x,y){
+     if(bearing===-1)return null;
+     if(bearing>=0){
+       const a=bearing*Math.PI/180;
+       return [Math.sin(a),Math.cos(a)];
+     }
+     if(!grid?.complete)return null;
+     const {size:n,data,worldW,worldH}=grid;
+     const u=Math.max(0,Math.min(n-1,x*n/worldW-.5));
+     const v=Math.max(0,Math.min(n-1,y*n/worldH-.5));
+     const i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j;
+     const a=2*(j*n+i),b=a+(i<n-1?2:0),row=j<n-1?2*n:0;
+     const channel=k=>((data[a+k]*(1-fx)+data[b+k]*fx)*(1-fy)+
+       (data[a+row+k]*(1-fx)+data[b+row+k]*fx)*fy)/127.5-1;
+     const east=channel(0),north=channel(1),length=Math.hypot(east,north);
+     return length>.05?[east/length,north/length]:null;
+   }
+   function cost(a,b){
+     const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+     if(!d || bearing===-1 || (bearing===-2&&!grid?.complete))return d;
+     const count=Math.min(16,Math.ceil(d/20));
+     let total=0;
+     for(let i=0;i<count;i++){
+       const t=(i+.5)/count,w=sample(a.x+t*dx,a.y+t*dy);
+       const alignment=w?(dx*w[0]+dy*w[1])/d:0;
+       total+=d/count/(1+gain*(1+alignment)/2);
+     }
+     return total;
+   }
+   // Keep five lowest-cost distinct destinations. Fix stop one and compare
    // all remaining orders (at most 24) for the shortest open route.
    function plan(map,from,res) {
      const stops=[];
@@ -405,7 +449,8 @@ internal sealed class MapWindow : Form {
        if(node.cat!=='res-node'||String(node.kind)!==res||
           (node.region!=null && Number(node.region)!==region)) continue;
        const p=map.store.worldOf(node);
-       const d=(p.x-from.x)**2+(p.y-from.y)**2;
+       if(stops.length===5 && Math.hypot(p.x-from.x,p.y-from.y)>stops[4].d*(1+gain))continue;
+       const d=cost(from,p);
        if(!Number.isFinite(d)||(stops.length===5 && d>=stops[4].d)) continue;
        if(stops.some(q=>q.x===p.x && q.y===p.y))continue;
        stops.push({x:p.x,y:p.y,d});
@@ -413,6 +458,7 @@ internal sealed class MapWindow : Form {
        if(stops.length>5)stops.pop();
      }
      if(stops.length<3)return stops;
+     const legs=stops.map(a=>stops.map(b=>cost(a,b)));
      const path=[stops[0]];
      let best=stops,min=Infinity;
      function visit(prev,total){
@@ -421,7 +467,7 @@ internal sealed class MapWindow : Form {
        for(const p of stops){
          if(path.includes(p))continue;
          path.push(p);
-         visit(p,total+Math.hypot(p.x-prev.x,p.y-prev.y));
+         visit(p,total+legs[stops.indexOf(prev)][stops.indexOf(p)]);
          path.pop();
        }
      }
@@ -463,7 +509,13 @@ internal sealed class MapWindow : Form {
          if(location.hash!==next)location.hash=next;
          window.chrome?.webview?.postMessage({trackedPlayer:id,trackedRegion:region});
        }
-       const state=[id,res,region,from?.x,from?.y,map.extraRev].join(',');
+       const field=map.terrain?.windGrid;
+       grid=bearing===-2 && field?.size>0 && field.worldW>0 && field.worldH>0 &&
+         field.data?.length===2*field.size*field.size?field:null;
+       // The renderer pauses wind at low zoom. Keep the same field current.
+       if(grid && from && res && typeof grid.step==='function' &&
+          (!map.terrain.windAnimEnabled || engine.camera.scale<=2))grid.step(1.5);
+       const state=[!!grid?.complete,id,res,region,from?.x,from?.y,bearing,gain,map.extraRev].join(',');
        if(state!==planKey || time>=refreshAt){
          route=from && res ? plan(map,from,res) : [];
          planKey=state;
@@ -474,7 +526,9 @@ internal sealed class MapWindow : Form {
        if(!route?.length){layer.style.display='none';last='';return;}
        const cam=engine.camera, rect=engine.canvas.getBoundingClientRect();
        const points=[from,...route].map(p=>cam.worldToScreen(p.x,p.y));
-       const key=[...points.flatMap(p=>[p.x,p.y]),rect.left,rect.top,rect.width,rect.height,devicePixelRatio,!!live].join(',');
+       const wind=sample(from.x,from.y);
+       const deg=wind?(Math.round(Math.atan2(wind[0],wind[1])*180/Math.PI)+360)%360:null;
+       const key=[deg,...points.flatMap(p=>[p.x,p.y]),rect.left,rect.top,rect.width,rect.height,devicePixelRatio,!!live,bearing,gain].join(',');
        if(key===last)return;
        last=key;
        Object.assign(layer.style,{display:'block',left:rect.left+'px',top:rect.top+'px',
@@ -513,6 +567,14 @@ internal sealed class MapWindow : Form {
          stroke();
        }
        ctx.restore();
+       if(bearing!==-1){
+         const x=9,y=Math.max(4,cam.viewportH-75);
+         ctx.fillStyle='#071525';ctx.fillRect(x,y,188,25);
+         ctx.fillStyle='#56e8df';ctx.font='bold 12px Segoe UI';
+         const label=deg===null?'No wind data · distance':(bearing===-2?'Auto':'Manual')+
+            ' '+'↑↗→↘↓↙←↖'[Math.round(deg/45)%8]+' '+deg+'°  +'+Math.round(gain*100)+'%';
+         ctx.fillText(label+'  ·  F9',x+9,y+17);
+       }
        if(!live){
          ctx.font='bold 12px Segoe UI';
          ctx.fillStyle='#071525';ctx.fillRect(8,cam.viewportH-31,146,23);

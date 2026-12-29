@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict');
+const s=require('node:fs').readFileSync('Program.cs','utf8');
+const load=new Function('bearing','gain','grid','region',
+ s.slice(s.indexOf('function sample('),s.indexOf('function guide('))+';return {sample,cost,plan}');
+const field={size:2,worldW:200,worldH:200,complete:true,data:new Uint8Array([255,128,255,128,255,128,255,128])};
+const point=(x,y=100)=>({cat:'res-node',region:12,kind:8,x,y});
+const from=point(100),nodes=[point(90),point(112),point(112),point(99,100.1)];
+nodes[3].region=9;
+const map={extraByType:new Map([['nodes',nodes]]),store:{worldOf:p=>p}};
+const route=(angle=-2,g=field)=>load(angle,.4,g,12).plan(map,from,'8').map(p=>p.x);
+assert.deepEqual(route(),[112,90]);
+assert.deepEqual(route(-1),[90,112]);
+assert.deepEqual(route(-2,null),[90,112]);
+assert.deepEqual(route(-2,{...field,complete:false}),[90,112]);
+assert.deepEqual(route(270),[90,112]);
+assert.deepEqual(route(90),[112,90]);
+let auto=load(-2,.4,field,12);
+for(let i=0;i<8;i+=2)field.data[i]=0;
+assert.deepEqual(route(),[90,112]);
+assert.ok(load(0,.4,null,12).cost(from,point(100,110))<8);
+field.data.set([255,128,0,128,255,128,0,128]);
+assert.ok(auto.sample(50,100)[0]>.99 && auto.sample(150,100)[0]<-.99);
+assert.ok(auto.cost(point(50),point(150))>80);
+nodes.splice(0,nodes.length,...[90,89,88,87,86,113].map(x=>point(x)));
+assert.equal(route(90)[0],113);
+assert.equal(route(90).length,5);
+console.log('PASS: automatic, reversal, manual, fallback, north, spatial sampling, filters, five-stop ranking');

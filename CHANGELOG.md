@@ -1,5 +1,10 @@
 # Change history
 
+## v2.8.0
+- Use the map wind field to estimate travel cost for the first target and each follow-up leg.
+- Show the local bearing and add F9 controls for automatic wind, manual direction, tailwind gain and distance only.
+- Fall back to straight-line distance when wind data is unavailable.
+
 ## v2.7.0 icon update
 - Added a custom fish and treasure chest icon for Windows, the application window and shortcuts. Map behavior and settings are unchanged.
 
